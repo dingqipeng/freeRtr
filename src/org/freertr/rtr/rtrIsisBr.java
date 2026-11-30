@@ -31,7 +31,7 @@ public class rtrIsisBr {
      * @return bytes generated
      */
     protected static byte[] putPref(rtrIsis lower, int idx, int sub) {
-        if (lower.bierLab == null) {
+        if (lower.bierLab == null || lower.bierLab.length < 1 || lower.bierLab.length > 256) {
             return new byte[0];
         }
         packHolder pck = new packHolder(true, true);
@@ -43,7 +43,7 @@ public class rtrIsisBr {
         tlv.valDat[5] = 1; // type: mpls encap
         tlv.valDat[6] = 4; // length
         bits.msbPutD(tlv.valDat, 7, lower.bierLab[0].label | (tabLabelBier.num2bsl(lower.bierLen) << 20)); // bsl, label
-        tlv.valDat[7] = (byte) lower.bierLab.length; // label range
+        tlv.valDat[7] = (byte) (lower.bierLab.length - 1); // maximum set identifier
         tlv.valSiz = 11;
         tlv.valTyp = typBier;
         tlv.putThis(pck);
