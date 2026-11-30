@@ -1,6 +1,7 @@
 package org.freertr.rtr;
 
 import java.util.List;
+import org.freertr.addr.addrIP;
 import org.freertr.addr.addrIsis;
 import org.freertr.addr.addrMac;
 import org.freertr.auth.authLocal;
@@ -1600,6 +1601,18 @@ public class rtrIsisIface implements Comparable<rtrIsisIface>, ifcUp {
         }
     }
 
+    private void writeHelloAddress(packHolder pck, boolean other, ipFwdIface ifc) {
+        if (other ^ lower.isIpv4) {
+            lower.putAddrIface(other, ifc.addr).putThis(pck);
+            return;
+        }
+        addrIP address = ifc.lower.getLinkLocalAddr();
+        if (address == null || address.isIPv4() || !address.toIPv6().isLinkLocal()) {
+            return;
+        }
+        lower.putAddrIface(other, address).putThis(pck);
+    }
+
     private void writeHelloTlvs(packHolder pck, int typ) {
         encTlv tlv = rtrIsis.getTlv();
         tlv.putBytes(pck, rtrIsisLsp.tlvProtSupp, lower.getNLPIDlst(otherEna));
@@ -1607,9 +1620,9 @@ public class rtrIsisIface implements Comparable<rtrIsisIface>, ifcUp {
             tlv.putBytes(pck, rtrIsisLsp.tlvMultiTopo, lower.getMTopoLst(otherEna, 0));
         }
         tlv.putBytes(pck, rtrIsisLsp.tlvAreaAddr, lower.areaID.getAddrDat(true));
-        lower.putAddrIface(false, iface.addr).putThis(pck);
+        writeHelloAddress(pck, false, iface);
         if (otherEna) {
-            lower.putAddrIface(true, oface.addr).putThis(pck);
+            writeHelloAddress(pck, true, oface);
         }
         byte[] buf = getAuthData(pck, typ, 0);
         if (buf == null) {
